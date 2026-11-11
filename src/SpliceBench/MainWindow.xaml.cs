@@ -97,10 +97,12 @@ public partial class MainWindow : Window
         core.NewWindowRequested += (_, e) => e.Handled = true;
         core.WebMessageReceived += OnWebMessage;
         core.DownloadStarting += OnDownloadStarting;
-        // The page is our own embedded app: let it write to files the user picked without a browser prompt.
+        // The page is our own embedded app: let it write to files the user picked, and save a second
+        // file in one session, without a browser prompt.
         core.PermissionRequested += (_, e) =>
         {
-            if (e.PermissionKind == CoreWebView2PermissionKind.FileReadWrite && IsOurs(e.Uri))
+            if (e.PermissionKind is CoreWebView2PermissionKind.FileReadWrite or CoreWebView2PermissionKind.MultipleAutomaticDownloads
+                && IsOurs(e.Uri))
                 e.State = CoreWebView2PermissionState.Allow;
         };
         core.NavigationCompleted += async (_, e) =>
@@ -189,7 +191,8 @@ public partial class MainWindow : Window
         try
         {
             using var js = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("smoke.js")!);
-            var args = JsonSerializer.Serialize(new { expression = js.ReadToEnd(), awaitPromise = true, returnByValue = true });
+            // userGesture: the page treats the script's clicks as the user's, as sound and saving require
+            var args = JsonSerializer.Serialize(new { expression = js.ReadToEnd(), awaitPromise = true, returnByValue = true, userGesture = true });
             using var result = JsonDocument.Parse(await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", args));
             probeOk = !result.RootElement.TryGetProperty("exceptionDetails", out var error);
             probe = probeOk ? result.RootElement.GetProperty("result").GetProperty("value").ToString() : error.ToString();

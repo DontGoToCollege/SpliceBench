@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 (2026-11-11)
+
+- Fixed: saving a second file in one session (for example a second export) could be held up by a hidden "download
+  multiple files" permission.
+- The build's self-check now also exports a test clip.
+
 ## 2.0.0 (2026-11-11)
 
 - Splice Bench is now a desktop program: one portable `SpliceBench.exe` instead of an HTML file in a browser.
