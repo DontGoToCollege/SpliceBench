@@ -460,7 +460,7 @@ kbd{font-family:var(--mono);font-size:10.5px;background:#0b0f15;border:1px solid
    ========================================================================== */
 (function(){
 'use strict';
-const VERSION='1.0.0';
+const VERSION='2.0.0';
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -1789,7 +1789,9 @@ function showTab(name){
   $$('.panel').forEach(p=>p.classList.toggle('on',p.dataset.panel===name));
 }
 $$('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.tab));
-function markDirty(){S.dirty=true;}
+// the desktop shell asks before closing while there are unsaved edits
+function tellShell(){ if(window.chrome&&chrome.webview)chrome.webview.postMessage({type:'dirty',value:S.dirty}); }
+function markDirty(){S.dirty=true;tellShell();}
 /* ---------- panel: ADJUST ------------------------------------------------- */
 (function buildAdjust(){
   const root=$('#pAdjust');
@@ -2227,7 +2229,7 @@ function saveProject(){
   data.source={name:S.file?S.file.name:'',size:S.file?S.file.size:0,w:S.vw,h:S.vh,dur:S.dur};
   download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),
     baseOf(S.file?S.file.name:'edit')+'.splice');
-  S.dirty=false;
+  S.dirty=false; tellShell();
   toast('Edit saved. Open the same video, then "Open edit" to restore it.','ok',5000);
 }
 $('#btnProjSave').onclick=saveProject;
