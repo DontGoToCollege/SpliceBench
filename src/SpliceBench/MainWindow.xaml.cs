@@ -27,6 +27,15 @@ public partial class MainWindow : Window
         Background = Brush(AppInfo.Background);
         Status.Foreground = Brush(AppInfo.Text);
         ApplyPlacement();
+        if (smoke)
+        {
+            // the self-check runs off screen and never takes focus from whoever is using the PC
+            ShowActivated = false;
+            ShowInTaskbar = false;
+            WindowState = WindowState.Normal;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = Top = -32000;
+        }
         SourceInitialized += (_, _) => SetTitleBarColors();
         Loaded += async (_, _) => await InitWebViewAsync();
         Closing += (_, e) =>
@@ -56,9 +65,12 @@ public partial class MainWindow : Window
 
         try
         {
+            // The self-check draws in software: with the GPU, the first canvas recording in a new process gets
+            // nothing for a second or more, so its one-second export came out empty.
             var options = new CoreWebView2EnvironmentOptions(
                 "--disable-background-networking --disable-component-update --disable-domain-reliability " +
-                "--no-pings --disable-features=msSmartScreenProtection,AutofillServerCommunication");
+                "--no-pings --disable-features=msSmartScreenProtection,AutofillServerCommunication" +
+                (_smoke ? " --disable-gpu" : ""));
             _env = await CoreWebView2Environment.CreateAsync(null, PortablePaths.WebViewDir, options);
             var bg = ((SolidColorBrush)Background).Color;
             Web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, bg.R, bg.G, bg.B);
