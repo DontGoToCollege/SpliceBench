@@ -3,6 +3,8 @@
 // what the app made of it. Throwing fails the check.
 (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const noScriptErrors = () => { if (window.ERRORS.length) throw new Error('script errors: ' + window.ERRORS.join('; ')); };
+  noScriptErrors();
   // The test clip: one second of ffmpeg's test pattern, 320x180 at 30 fps, stored here because recording one
   // live lost its first second or more (the whole clip). Made with:
   // ffmpeg -f lavfi -i testsrc=size=320x180:rate=30:duration=1 -c:v libvpx -b:v 60k -an clip.webm
@@ -34,6 +36,7 @@
   if (!/Exported/.test(exported)) throw new Error('export as ' + format + ': ' + (exported || 'nothing after 20 s'));
   if (/ \d+ B\b/.test(exported)) throw new Error('the export came out empty: ' + exported);
   await sleep(1000);   // let the file finish writing
+  noScriptErrors();
 
   return JSON.stringify({
     clip: chip.textContent.trim().replace(/\s+/g, ' '),
