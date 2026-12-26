@@ -460,7 +460,7 @@ kbd{font-family:var(--mono);font-size:10.5px;background:#0b0f15;border:1px solid
    ========================================================================== */
 (function(){
 'use strict';
-const VERSION='2.0.1';
+const VERSION='2.0.2';
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -2290,6 +2290,7 @@ if(!FSA){
 }
 renderLayers(); syncAll();
 setTimeout(()=>{ if(!S.ready) $('#tlStatus').textContent='no media'; },300);
+document.querySelector('.brand b').textContent+=' '+VERSION;
 console.log('Splice Bench '+VERSION+' ready. FSA:'+FSA+' formats:',formats().map(f=>f.l));
 })();
 

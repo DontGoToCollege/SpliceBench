@@ -23,7 +23,7 @@ public partial class MainWindow : Window
     {
         _smoke = smoke;
         InitializeComponent();
-        Title = AppInfo.Name;
+        Title = $"{AppInfo.Name} {typeof(MainWindow).Assembly.GetName().Version!.ToString(3)}";
         Background = Brush(AppInfo.Background);
         Status.Foreground = Brush(AppInfo.Text);
         ApplyPlacement();

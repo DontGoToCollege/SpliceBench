@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2 (2026-12-26)
+
+- The window title and the header show the version number.
+
 ## 2.0.1 (2026-11-11)
 
 - Fixed: saving a second file in one session (for example a second export) could be held up by a hidden "download
