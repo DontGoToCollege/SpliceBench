@@ -101,8 +101,10 @@ async function doExport(o){
       progress:exProg, cancelled:()=>exAbort,
       draw:async(k,g)=>{
         const t=t0+k*speed/o.fps;
-        await seekExact(src,Math.max(0,Math.min(t+into,S.dur-.001)));
+        const at=Math.max(0,Math.min(t+into,S.dur-.001)), shown=P.layers.some(l=>l.type==='video'&&l.visible);
+        if(shown)await seekExact(src,at);
         composite(g,t,src);
+        if(shown)checkFrame(src,at);
       }
     });
     S.exporting=false; closeModal();

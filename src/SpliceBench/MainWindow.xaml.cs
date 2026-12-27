@@ -65,9 +65,13 @@ public partial class MainWindow : Window
 
         try
         {
+            // --disable-gpu-compositing: with it on, an AMD card under load hands a sought video frame over with another
+            // frame's picture, so exports came out scrambled (tools\tests\export-frames.js shows it). Decoding stays
+            // on the card.
             var options = new CoreWebView2EnvironmentOptions(
                 "--disable-background-networking --disable-component-update --disable-domain-reliability " +
-                "--no-pings --disable-features=msSmartScreenProtection,AutofillServerCommunication");
+                "--no-pings --disable-features=msSmartScreenProtection,AutofillServerCommunication " +
+                "--disable-gpu-compositing");
             _env = await CoreWebView2Environment.CreateAsync(null, PortablePaths.WebViewDir, options);
             var bg = ((SolidColorBrush)Background).Color;
             Web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, bg.R, bg.G, bg.B);

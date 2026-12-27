@@ -61,6 +61,16 @@
   if (await refused({ draw: k => { if (k === 5) throw new Error('broken frame'); } }) !== 'broken frame') throw new Error('a failed frame was ignored');
   if (await refused({ count: 0, sound: null }) === '') throw new Error('an empty export was accepted');
 
+  // a picture that ended well before the time asked for (a cut-off source holds its last frame) is refused
+  const still = document.createElement('video'); still.muted = true;
+  const ready = once(still, 'loadeddata', 20000); still.src = URL.createObjectURL(new Blob([bytes], { type: 'video/webm' })); await ready;
+  await seekExact(still, .5);
+  document.createElement('canvas').getContext('2d').drawImage(still, 0, 0);
+  checkFrame(still, .5);
+  let frozen = '';
+  try { checkFrame(still, 3); } catch (e) { frozen = e.message; }
+  if (!/picture stops/.test(frozen)) throw new Error('a frozen picture was accepted');
+
   // speed change that keeps the pitch: half or double the length, still 440 Hz
   for (const speed of [.5, 1.5, 2]) {
     const [out] = timeStretch([tone(2)], speed, Math.round(96000 / speed));

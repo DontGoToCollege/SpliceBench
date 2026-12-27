@@ -17,8 +17,8 @@ Download `SpliceBench.exe` from the [latest release](https://github.com/DontGoTo
    - **Frame**: crop, scale, move, rotate, flip, output size and background.
    - **Layers**: add text, shapes and images, and set when each one appears.
    - **Output**: frame rate, playback speed, volume, mute.
-3. **Export video…** saves an MP4 or WebM. Export records the picture as it plays, so a two-minute clip takes about
-   two minutes.
+3. **Export video…** saves an MP4 or WebM. Export draws and encodes every frame one by one, so no frame is lost, but
+   it can take several times as long as the clip plays. It says "Exported" only once the whole file is written.
 
 Also:
 
@@ -52,8 +52,8 @@ Splice Bench began as a single HTML file opened in a browser (version 1.0.0, sti
 Needs the .NET 8 SDK. The script refuses to rebuild a version that is already in `Versions\Archive`, and only keeps a
 build that passes its own self-check (`SpliceBench.exe --smoke`).
 
-- `web\index.html`: the whole app (plain HTML, CSS and JavaScript, no dependencies). It still runs on its own in a
-  browser.
+- `web\`: the whole app (plain HTML, CSS and JavaScript, no dependencies): `index.html`, `style.css` and `js\`.
+  It still runs on its own in a browser that has WebCodecs (Chrome, Edge, Brave).
 - `src\SpliceBench\`: the WPF shell. It serves `web\` from inside the exe on a private address and refuses every other
   request, so the app cannot reach the network. `AppInfo.cs` holds the app's name and colors; `smoke.js` is the
   self-check.

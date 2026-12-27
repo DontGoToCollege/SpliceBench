@@ -131,6 +131,16 @@ async function checkFile(blob,width,height,seconds){
   }
 }
 
+/* A seek past the end of a damaged or cut-off file "succeeds" and keeps showing the last frame it could decode;
+   only that frame's own time gives it away (a long-held frame of a variable-rate recording says how long it
+   lasts). Call after the video has been drawn. */
+function checkFrame(v,t){
+  const f=new VideoFrame(v), end=(f.timestamp+(f.duration||0))/1e6;
+  f.close();
+  if(end<t-.5)throw new Error('the picture stops at '+end.toFixed(1)+' s — the file may be damaged or cut short. '+
+    'Set the out point there to export the part before it');
+}
+
 /* seek and wait for the frame; unlike seekTo() it fails loudly */
 function seekExact(v,t){
   return new Promise((res,rej)=>{
