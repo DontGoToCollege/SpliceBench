@@ -12,7 +12,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Keep in step with VERSION in web\index.html; publish.ps1 checks. -->
-    <Version>2.0.2</Version>
+    <Version>2.1.0</Version>
     <Product>Splice Bench</Product>
     <Description>Single-clip video workstation: trim, crop, adjust, add text and shapes, export</Description>
     <Copyright>Copyright (c) 2026 DontGoToCollege</Copyright>

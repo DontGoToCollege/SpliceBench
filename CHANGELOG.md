@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 (2026-12-26)
+
+- Export draws and encodes every frame, one by one: no more frozen starts, and no missing or out-of-order frames. It
+  can take 2-3 times as long as the clip plays, or more.
+- Fixed: wrong pictures in exports on some graphics cards under load.
+- "Exported" is said only once the file is written. A source that stops partway is reported as failed.
+- MP4 (H.264 + AAC) and WebM (VP9, VP8 or AV1 with Opus).
+- The frame rate box keeps values like 29.97.
+- "Silence speakers while recording" is gone: export no longer plays anything.
+- Fixed: Quick save could drop the sound if it ran before the sound had been read, or on a file over 420 MB.
+- Fixed: **Save as…** could empty an existing file before writing it; a failed write then lost the old one.
+
 ## 2.0.2 (2026-12-26)
 
 - The window title and the header show the version number.
