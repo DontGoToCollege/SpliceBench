@@ -26,6 +26,9 @@ async function writeHandle(h,blob){
   return f;
 }
 async function saveAs(blob,name,fmt){
+  // In the program, its own Save dialog: the browser's picker empties an existing file the moment it is picked,
+  // so a write that then failed would lose it.
+  if(window.chrome&&chrome.webview)return saveDownload(blob,name);
   let h;
   try{
     h=await window.showSaveFilePicker({suggestedName:name,
@@ -37,16 +40,16 @@ async function saveAs(blob,name,fmt){
   try{ await writeHandle(h,blob); toast('Exported '+h.name+' · '+fmtBytes(blob.size),'ok',5000); }
   catch(e){ toast('Export failed: could not write '+h.name+' ('+e.message+').','err',8000); }
 }
-async function overwriteFile(blob,fmt){
-  if(!S.handle){ toast('No file handle — saving a copy instead.','warn'); return saveDownload(blob,baseOf(S.file.name)+'_edit.'+fmt.e); }
-  const srcExt=extOf(S.file.name);
+async function overwriteFile(blob,fmt,file,handle){
+  if(!handle){ toast('No file handle — saving a copy instead.','warn'); return saveDownload(blob,baseOf(file.name)+'_edit.'+fmt.e); }
+  const srcExt=extOf(file.name);
   if(srcExt!==fmt.e && !confirm('The original is .'+srcExt+' but the encoder produced .'+fmt.e+
     '.\n\nOverwriting will leave a '+fmt.e.toUpperCase()+' stream inside a file named .'+srcExt+
     ', which some players will refuse. Continue anyway?')) return toast('Export cancelled — nothing was saved.','warn');
   try{
-    const f=await writeHandle(S.handle,blob);
+    const f=await writeHandle(handle,blob);
     toast('Exported over '+f.name+' · '+fmtBytes(f.size),'ok',5000);
-    await loadFile(f,S.handle,true);
+    if(S.handle===handle)await loadFile(f,handle,true);
   }catch(e){
     toast('Export failed: could not write the file ('+(e.message||e)+').','err',8000);
   }

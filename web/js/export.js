@@ -23,7 +23,7 @@ function openExport(overwrite){
     '<div class="ctrl"><label>Range</label><div class="body"><select id="exRange">'+
       '<option value="trim">Trimmed '+fmtTC(P.trimIn,P.fps)+' → '+fmtTC(P.trimOut,P.fps)+'</option>'+
       '<option value="all">Whole clip</option></select></div></div>'+
-    '<div class="ctrl"><label>Audio</label><div class="body"><label class="chk"><input type="checkbox" id="exAudio"'+(S.hasAudio&&!P.muteSource?' checked':'')+(S.hasAudio?'':' disabled')+'> Include audio</label></div></div>'+
+    '<div class="ctrl"><label>Audio</label><div class="body"><label class="chk"><input type="checkbox" id="exAudio"'+(S.hasAudio!==false&&!P.muteSource?' checked':'')+(S.hasAudio!==false?'':' disabled')+'> Include audio</label></div></div>'+
     '<div class="readout" style="margin-top:10px">'+
       '<b>output</b> '+P.outW+'×'+P.outH+'<br><b>runtime</b> ~'+fmtDur(dur)+
       '<br><b>method</b> frame by frame — every frame is drawn and encoded, which can take several times the runtime'+
@@ -56,6 +56,7 @@ function openExport(overwrite){
           // ask now: the browser only allows it right after a click, and encoding takes longer than that
           try{ if(await S.handle.requestPermission({mode:'readwrite'})!=='granted')throw new Error('write permission denied'); }
           catch(e){ closeModal(); return toast('Export failed: cannot write the original file ('+e.message+').','err',6000); }
+          if(!m.querySelector('#exGo'))return;   // cancelled meanwhile
         }
         doExport(opts);
       };
@@ -76,7 +77,7 @@ function exProg(p,msg){
 async function doExport(o){
   if(S.exporting)return;
   S.exporting=true; exAbort=false;
-  const wasTool=S.tool;
+  const wasTool=S.tool, file=S.file, handle=S.handle, url=S.url;
   if(S.tool==='crop')setTool('select');
   pause();
   let src=null;
@@ -92,7 +93,7 @@ async function doExport(o){
     if(o.audio){ exProg(0,'reading sound…'); sound=await renderSound(t0,t1,speed,count/o.fps); }
     // a video element of its own, so nothing done to the preview can change what is exported
     src=document.createElement('video'); src.muted=true; src.preload='auto';
-    const loaded=once(src,'loadeddata',30000); src.src=S.url; await loaded;
+    const loaded=once(src,'loadeddata',30000); src.src=url; await loaded;
     // aim a little into each frame: WebM times are rounded to a millisecond
     const into=.25/(S.detFps||P.fps||30);
     const blob=await encodeMovie({
@@ -108,8 +109,8 @@ async function doExport(o){
       }
     });
     S.exporting=false; closeModal();
-    const name=baseOf(S.file?S.file.name:'video')+'_edit.'+o.fmt.e;
-    if(o.target==='overwrite')      await overwriteFile(blob,o.fmt);
+    const name=baseOf(file?file.name:'video')+'_edit.'+o.fmt.e;
+    if(o.target==='overwrite')      await overwriteFile(blob,o.fmt,file,handle);
     else if(o.target==='saveas')    await saveAs(blob,name,o.fmt);
     else                            await saveDownload(blob,name);
   }catch(err){

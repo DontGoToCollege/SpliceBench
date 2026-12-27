@@ -158,7 +158,8 @@ async function loadFile(file,handle,keepEdit){
   }
   if(S.url)URL.revokeObjectURL(S.url);
   S.file=file; S.handle=handle||null; S.url=URL.createObjectURL(file);
-  S.ready=false; S.thumbs=[]; S.peaks=null; S.hasAudio=false; S.detFps=null;
+  S.ready=false; S.thumbs=[]; S.peaks=null; S.hasAudio=null;   // null: not known yet
+  S.detFps=null;
   $('#tlStatus').textContent='reading media…';
   video.src=S.url;
   try{ await once(video,'loadedmetadata',20000); }
