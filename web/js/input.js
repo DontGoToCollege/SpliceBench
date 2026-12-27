@@ -269,6 +269,7 @@ function typing(){
   return a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'||a.isContentEditable);
 }
 document.addEventListener('keydown',e=>{
+  if(S.exporting)return;   // no edits under an export that is running
   if(e.code==='Space'&&!typing()){S.spaceDown=true;uic.style.cursor='grab';}
   const k=e.key;
   if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='s'){e.preventDefault();e.shiftKey?openExport():saveProject();return;}

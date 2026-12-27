@@ -63,7 +63,7 @@ function closeModal(){
   $('#scrim').classList.remove('on'); $('#modal').innerHTML='';
   if(modalOnClose){const f=modalOnClose;modalOnClose=null;f();}
 }
-$('#scrim').addEventListener('mousedown',e=>{if(e.target===$('#scrim'))closeModal();});
+$('#scrim').addEventListener('mousedown',e=>{if(e.target===$('#scrim')&&!S.exporting)closeModal();});
 
 /* ---------- 2. state ----------------------------------------------------- */
 const DEF_ADJ={bri:100,con:100,sat:100,hue:0,blur:0,gray:0,sepia:0,invert:0};
@@ -89,7 +89,7 @@ const cv=$('#cv'), ctx=cv.getContext('2d',{alpha:false});
 const uic=$('#ui'), uix=uic.getContext('2d');
 
 /* audio graph */
-let AC=null, srcNode=null, gainNode=null, streamDest=null, monitorOn=true;
+let AC=null, srcNode=null, gainNode=null;
 function ensureAudio(){
   if(AC)return true;
   try{
@@ -97,10 +97,8 @@ function ensureAudio(){
     srcNode=AC.createMediaElementSource(video);
     gainNode=AC.createGain();
     gainNode.gain.value=P.muteSource?0:P.volume;
-    streamDest=AC.createMediaStreamDestination();
     srcNode.connect(gainNode);
     gainNode.connect(AC.destination);
-    gainNode.connect(streamDest);
     return true;
   }catch(e){ AC=null; return false; }
 }

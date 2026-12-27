@@ -9,4 +9,4 @@ if(!FSA){
 renderLayers(); syncAll();
 setTimeout(()=>{ if(!S.ready) $('#tlStatus').textContent='no media'; },300);
 document.querySelector('.brand b').textContent+=' '+VERSION;
-console.log('Splice Bench '+VERSION+' ready. FSA:'+FSA+' formats:',formats().map(f=>f.l));
+formatsReady.then(()=>console.log('Splice Bench '+VERSION+' ready. FSA:'+FSA+' formats:',FORMATS.map(f=>f.l)));

@@ -65,12 +65,9 @@ public partial class MainWindow : Window
 
         try
         {
-            // The self-check draws in software: with the GPU, the first canvas recording in a new process gets
-            // nothing for a second or more, so its one-second export came out empty.
             var options = new CoreWebView2EnvironmentOptions(
                 "--disable-background-networking --disable-component-update --disable-domain-reliability " +
-                "--no-pings --disable-features=msSmartScreenProtection,AutofillServerCommunication" +
-                (_smoke ? " --disable-gpu" : ""));
+                "--no-pings --disable-features=msSmartScreenProtection,AutofillServerCommunication");
             _env = await CoreWebView2Environment.CreateAsync(null, PortablePaths.WebViewDir, options);
             var bg = ((SolidColorBrush)Background).Color;
             Web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(255, bg.R, bg.G, bg.B);
@@ -167,6 +164,16 @@ public partial class MainWindow : Window
         // files the app saves get a normal Save dialog instead of the browser download bubble
         e.Handled = true;
         var suggested = Path.GetFileName(e.ResultFilePath);
+        // the page says "Exported" only once it hears the file was written
+        var op = e.DownloadOperation;
+        void Report(string state) => Web.CoreWebView2.PostWebMessageAsJson(
+            JsonSerializer.Serialize(new { type = "download", url = op.Uri, state }));
+        op.StateChanged += (_, _) =>
+        {
+            if (op.State == CoreWebView2DownloadState.InProgress) return;
+            if (op.State == CoreWebView2DownloadState.Interrupted) PortablePaths.Log("save failed: " + op.InterruptReason);
+            Report(op.State == CoreWebView2DownloadState.Completed ? "completed" : "failed");
+        };
         if (_smoke)
         {
             e.ResultFilePath = Path.Combine(PortablePaths.DataDir, suggested);
@@ -184,7 +191,11 @@ public partial class MainWindow : Window
                     Filter = (ext.Length > 0 ? $"{ext.ToUpperInvariant()} file (*.{ext})|*.{ext}|" : "") + "All files (*.*)|*.*",
                 };
                 if (dlg.ShowDialog(this) == true) e.ResultFilePath = dlg.FileName;
-                else e.Cancel = true;
+                else
+                {
+                    Report("cancelled");
+                    e.Cancel = true;
+                }
             }
         });
     }

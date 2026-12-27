@@ -1,6 +1,6 @@
 // Self-check run by `SpliceBench.exe --smoke` (see RunSmokeAsync in MainWindow.xaml.cs).
-// Takes a stored one-second test clip, opens it the way "Open video" does, exports it, and reports
-// what the app made of it. Throwing fails the check.
+// Takes a stored one-second test clip, opens it the way "Open video" does, exports it, and checks the
+// encoder and the sound. Throwing fails the check.
 (async () => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const noScriptErrors = () => { if (window.ERRORS.length) throw new Error('script errors: ' + window.ERRORS.join('; ')); };
@@ -23,26 +23,57 @@
   const stage = document.querySelector('#cv');
   if (stage.width !== 320 || stage.height !== 180) throw new Error('stage is ' + stage.width + 'x' + stage.height);
 
-  // Export it (the format offered by default) and wait for the app to say the file was saved.
+  // Export it as MP4 and as WebM through the dialog, waiting for the app to say the file was written.
   await sleep(2500);   // the app measures the clip's frame rate first
-  document.querySelector('#btnExport').click();
-  const format = document.querySelector('#exFmt').selectedOptions[0].textContent;
-  document.querySelector('#exGo').click();
-  let exported = '';
-  for (let i = 0; i < 200 && !/Exported|failed/i.test(exported); i++) {
-    await sleep(100);
-    exported = [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent).join(' | ');
+  await formatsReady;
+  const exported = [];
+  for (const ext of ['mp4', 'webm']) {
+    document.querySelector('#toasts').textContent = '';
+    document.querySelector('#btnExport').click();
+    const list = document.querySelector('#exFmt');
+    const at = FORMATS.findIndex(f => f.e === ext);
+    if (at < 0) throw new Error('this PC cannot encode ' + ext);
+    list.value = String(at);
+    document.querySelector('#exGo').click();
+    let said = '';
+    for (let i = 0; i < 300 && !/Exported|failed|cancelled/i.test(said); i++) {
+      await sleep(100);
+      said = [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent).join(' | ');
+    }
+    if (!/Exported/.test(said)) throw new Error('export as ' + ext + ': ' + (said || 'nothing after 30 s'));
+    if (/ \d+ B\b/.test(said)) throw new Error('the export came out empty: ' + said);
+    exported.push(said);
   }
-  if (!/Exported/.test(exported)) throw new Error('export as ' + format + ': ' + (exported || 'nothing after 20 s'));
-  if (/ \d+ B\b/.test(exported)) throw new Error('the export came out empty: ' + exported);
-  await sleep(1000);   // let the file finish writing
+
+  // The stored clip has no sound, so give the encoder a tone of its own. It checks its own frame count and reads
+  // the file back; here the sound must come back too, at its full length.
+  const tone = seconds => Float32Array.from({ length: seconds * 48000 }, (_, i) => .5 * Math.sin(i * 2 * Math.PI * 440 / 48000));
+  const job = more => Object.assign({ width: 320, height: 180, fps: 30, count: 30, bitrate: 1e6, sound: [tone(1), tone(1)],
+    draw: (k, g) => { g.fillStyle = 'rgb(' + k * 8 + ',0,0)'; g.fillRect(0, 0, 320, 180); } }, more);
+  for (const fmt of FORMATS) {
+    const blob = await encodeMovie(job({ fmt }));
+    const back = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await blob.arrayBuffer());
+    if (Math.abs(back.duration - 1) > .1) throw new Error(fmt.l + ': ' + back.duration + ' s of sound came back for 1 s');
+  }
+  // a cancelled or broken export gives no file
+  const refused = async more => { try { await encodeMovie(job({ fmt: FORMATS[0], ...more })); } catch (e) { return e.message; } return ''; };
+  if (await refused({ cancelled: () => true }) !== 'cancelled') throw new Error('cancel was ignored');
+  if (await refused({ draw: k => { if (k === 5) throw new Error('broken frame'); } }) !== 'broken frame') throw new Error('a failed frame was ignored');
+  if (await refused({ count: 0, sound: null }) === '') throw new Error('an empty export was accepted');
+
+  // speed change that keeps the pitch: half or double the length, still 440 Hz
+  for (const speed of [.5, 1.5, 2]) {
+    const [out] = timeStretch([tone(2)], speed, Math.round(96000 / speed));
+    let ups = 0;
+    for (let i = 1; i < out.length; i++) if (out[i - 1] < 0 && out[i] >= 0) ups++;
+    const hz = ups / (out.length / 48000);
+    if (Math.abs(hz - 440) > 6) throw new Error('at ' + speed + 'x the 440 Hz tone became ' + hz.toFixed(1) + ' Hz');
+  }
   noScriptErrors();
 
   return JSON.stringify({
     clip: chip.textContent.trim().replace(/\s+/g, ' '),
-    format, exported,
+    exported, formats: FORMATS.map(f => f.l),
     saveDialogs: !!window.showSaveFilePicker,
-    mp4: MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2'),
-    webm: MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus'),
   });
 })()

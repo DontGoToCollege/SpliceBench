@@ -33,7 +33,7 @@ function destRect(){
   dw*=P.tr.scale; dh*=P.tr.scale;
   return {dx:(ow-dw)/2+P.tr.x, dy:(oh-dh)/2+P.tr.y, dw, dh};
 }
-function drawVideoInto(g){
+function drawVideoInto(g,src){
   const r=destRect(), ow=P.outW, oh=P.outH;
   g.save();
   g.filter=filterString();
@@ -41,8 +41,8 @@ function drawVideoInto(g){
   if(P.tr.rot)g.rotate(P.tr.rot*Math.PI/180);
   g.scale(P.tr.flipH?-1:1, P.tr.flipV?-1:1);
   try{
-    g.drawImage(video, P.crop.x,P.crop.y,P.crop.w,P.crop.h, -r.dw/2,-r.dh/2, r.dw,r.dh);
-  }catch(e){}
+    g.drawImage(src, P.crop.x,P.crop.y,P.crop.w,P.crop.h, -r.dw/2,-r.dh/2, r.dw,r.dh);
+  }catch(e){ if(src!==video)throw e; }   // an export must not quietly leave the picture out
   g.restore();
 }
 function layerActive(l,t){
@@ -122,12 +122,12 @@ function drawImg(g,l){
   g.restore();
 }
 /* full composite of one frame into a 2d context sized outW x outH */
-function composite(g,t){
+function composite(g,t,src=video){
   g.save();
   g.globalCompositeOperation='source-over'; g.globalAlpha=1; g.filter='none';
   g.fillStyle=P.bg; g.fillRect(0,0,P.outW,P.outH);
   const vl=P.layers.find(l=>l.type==='video');
-  if(vl&&vl.visible)drawVideoInto(g);
+  if(vl&&vl.visible)drawVideoInto(g,src);
   for(let i=P.layers.length-1;i>=0;i--){
     const l=P.layers[i];
     if(l.type==='video')continue;

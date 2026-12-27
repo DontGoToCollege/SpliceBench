@@ -1,34 +1,54 @@
 'use strict';
+/* Save through the program's own Save dialog, and report only once the file is really written. */
+async function saveDownload(blob,name){
+  const shell=window.chrome&&chrome.webview;
+  const a=document.createElement('a');
+  const url=a.href=URL.createObjectURL(blob); a.download=name;
+  const state=new Promise(res=>{
+    if(!shell)return setTimeout(res,1500,'completed');   // a plain browser does not say
+    const h=e=>{ if(e.data.type==='download'&&e.data.url===url){shell.removeEventListener('message',h);res(e.data.state);} };
+    shell.addEventListener('message',h);
+  });
+  document.body.appendChild(a); a.click(); a.remove();
+  const end=await state;
+  URL.revokeObjectURL(url);
+  if(end==='completed')toast('Exported '+name+' · '+fmtBytes(blob.size),'ok',5000);
+  else if(end==='cancelled')toast('Export cancelled — nothing was saved.','warn');
+  else toast('Export failed: '+name+' could not be written.','err',8000);
+}
+/* createWritable only replaces the file when close() succeeds, so a failure leaves the old one as it was */
+async function writeHandle(h,blob){
+  const w=await h.createWritable();
+  try{ await w.write(blob); await w.close(); }
+  catch(e){ try{await w.abort();}catch(x){} throw e; }
+  const f=await h.getFile();
+  if(f.size!==blob.size)throw new Error('only '+fmtBytes(f.size)+' of '+fmtBytes(blob.size)+' reached the disk');
+  return f;
+}
 async function saveAs(blob,name,fmt){
+  let h;
   try{
-    const h=await window.showSaveFilePicker({suggestedName:name,
-      types:[{description:fmt.e.toUpperCase()+' video',accept:{[fmt.m.split(';')[0]]:['.'+fmt.e]}}]});
-    const w=await h.createWritable(); await w.write(blob); await w.close();
-    toast('Saved '+h.name+' · '+fmtBytes(blob.size),'ok',5000);
+    h=await window.showSaveFilePicker({suggestedName:name,
+      types:[{description:fmt.e.toUpperCase()+' video',accept:{['video/'+fmt.e]:['.'+fmt.e]}}]});
   }catch(e){
-    if(e&&e.name==='AbortError')return;
-    download(blob,name); toast('Save dialog unavailable — downloaded instead.','warn');
+    if(e&&e.name==='AbortError')return toast('Export cancelled — nothing was saved.','warn');
+    return saveDownload(blob,name);   // the picker is not allowed long after the click
   }
+  try{ await writeHandle(h,blob); toast('Exported '+h.name+' · '+fmtBytes(blob.size),'ok',5000); }
+  catch(e){ toast('Export failed: could not write '+h.name+' ('+e.message+').','err',8000); }
 }
 async function overwriteFile(blob,fmt){
-  if(!S.handle){ download(blob,baseOf(S.file.name)+'_edit.'+fmt.e); toast('No file handle — downloaded instead.','warn'); return; }
+  if(!S.handle){ toast('No file handle — saving a copy instead.','warn'); return saveDownload(blob,baseOf(S.file.name)+'_edit.'+fmt.e); }
   const srcExt=extOf(S.file.name);
   if(srcExt!==fmt.e && !confirm('The original is .'+srcExt+' but the encoder produced .'+fmt.e+
     '.\n\nOverwriting will leave a '+fmt.e.toUpperCase()+' stream inside a file named .'+srcExt+
-    ', which some players will refuse. Continue anyway?')) return;
+    ', which some players will refuse. Continue anyway?')) return toast('Export cancelled — nothing was saved.','warn');
   try{
-    const perm=await S.handle.queryPermission({mode:'readwrite'});
-    if(perm!=='granted'){
-      const req=await S.handle.requestPermission({mode:'readwrite'});
-      if(req!=='granted'){toast('Write permission denied.','err');return;}
-    }
-    const w=await S.handle.createWritable();
-    await w.write(blob); await w.close();
-    const f=await S.handle.getFile();
-    toast('Overwrote '+f.name+' · '+fmtBytes(f.size),'ok',5000);
+    const f=await writeHandle(S.handle,blob);
+    toast('Exported over '+f.name+' · '+fmtBytes(f.size),'ok',5000);
     await loadFile(f,S.handle,true);
   }catch(e){
-    toast('Could not write the file: '+(e.message||e),'err',6000);
+    toast('Export failed: could not write the file ('+(e.message||e)+').','err',8000);
   }
 }
 $('#btnExport').onclick=()=>openExport(false);
@@ -96,7 +116,7 @@ function showHelp(){
   ];
   openModal('<h3>Keyboard</h3><div class="mb"><div class="keys">'+
     K.map(k=>'<kbd>'+k[0]+'</kbd><div>'+k[1]+'</div>').join('')+'</div>'+
-    '<div class="hint" style="margin-top:14px">Export records the composited canvas in real time, so a two-minute clip takes about two minutes. '+
+    '<div class="hint" style="margin-top:14px">Export draws and encodes every frame, so it can take several times as long as the clip plays. '+
     (FSA?'Quick save and Save as… write straight to disk.':'This browser has the File System Access API disabled, so files download instead of writing in place — in Brave, turn on <b>brave://flags/#file-system-access-api</b>.')+
     '</div></div><div class="mf"><button class="btn primary" id="hpClose">Close</button></div>',
     m=>{m.querySelector('#hpClose').onclick=closeModal;});
