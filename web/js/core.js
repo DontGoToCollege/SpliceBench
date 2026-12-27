@@ -151,7 +151,7 @@ $('#fInput').addEventListener('change',e=>{
   const f=e.target.files[0]; if(f)loadFile(f,null); e.target.value='';
 });
 
-async function loadFile(file,handle,keepEdit){
+async function loadFile(file,handle,keep){   // keep: edits a Quick save left out of the file
   if(!file)return;
   if(!/^video\//.test(file.type) && !['mp4','webm','mov','m4v','mkv','avi','ogv'].includes(extOf(file.name))){
     toast('That does not look like a video file.','err'); return;
@@ -171,18 +171,20 @@ async function loadFile(file,handle,keepEdit){
   S.vw=video.videoWidth; S.vh=video.videoHeight;
   if(!S.vw||!S.vh){toast('No video track found in that file.','err');return;}
 
-  if(!keepEdit){
-    P.outW=S.vw; P.outH=S.vh;
-    P.crop={x:0,y:0,w:S.vw,h:S.vh};
-    P.tr=Object.assign({},DEF_TR);
-    P.adj=Object.assign({},DEF_ADJ);
-    P.trimIn=0; P.trimOut=S.dur;
-    P.layers=[videoLayer()];
-    S.sel='video';
-  }else{
-    if(!P.crop.w){P.crop={x:0,y:0,w:S.vw,h:S.vh};}
-    P.trimOut=Math.min(P.trimOut||S.dur,S.dur);
+  // every load starts unedited: an edit carried over would be done to the file a second time
+  P.outW=S.vw; P.outH=S.vh;
+  P.crop={x:0,y:0,w:S.vw,h:S.vh};
+  P.tr=Object.assign({},DEF_TR);
+  P.adj=Object.assign({},DEF_ADJ);
+  P.trimIn=0; P.trimOut=S.dur;
+  P.speed=1; P.volume=1; P.muteSource=false;
+  P.layers=[videoLayer()];
+  S.sel='video';
+  if(keep){
+    P.layers.unshift(...keep.layers);
+    if(keep.trim)[P.trimIn,P.trimOut]=keep.trim.map(t=>Math.min(t,S.dur));
   }
+  S.dirty=!!keep; tellShell();
   S.ready=true;
   video.currentTime=P.trimIn||0;
   applyVolume(); applySpeed();

@@ -40,7 +40,7 @@ async function saveAs(blob,name,fmt){
   try{ await writeHandle(h,blob); toast('Exported '+h.name+' · '+fmtBytes(blob.size),'ok',5000); }
   catch(e){ toast('Export failed: could not write '+h.name+' ('+e.message+').','err',8000); }
 }
-async function overwriteFile(blob,fmt,file,handle){
+async function overwriteFile(blob,fmt,file,handle,{whole,t0,speed}){
   if(!handle){ toast('No file handle — saving a copy instead.','warn'); return saveDownload(blob,baseOf(file.name)+'_edit.'+fmt.e); }
   const srcExt=extOf(file.name);
   if(srcExt!==fmt.e && !confirm('The original is .'+srcExt+' but the encoder produced .'+fmt.e+
@@ -49,7 +49,12 @@ async function overwriteFile(blob,fmt,file,handle){
   try{
     const f=await writeHandle(handle,blob);
     toast('Exported over '+f.name+' · '+fmtBytes(f.size),'ok',5000);
-    if(S.handle===handle)await loadFile(f,handle,true);
+    if(S.handle!==handle)return;
+    // The edits are in the file now. Only what the export left out stays: hidden layers, and the trim under "Whole clip".
+    const at=t=>t&&Math.max(0,(t-t0)/speed);
+    const layers=P.layers.filter(l=>l.type!=='video'&&!l.visible).map(l=>Object.assign({},l,{start:at(l.start),end:at(l.end)}));
+    const trim=whole&&(P.trimIn>0||P.trimOut<S.dur)&&[P.trimIn/speed,P.trimOut/speed];
+    await loadFile(f,handle,layers.length||trim?{layers,trim}:null);
   }catch(e){
     toast('Export failed: could not write the file ('+(e.message||e)+').','err',8000);
   }

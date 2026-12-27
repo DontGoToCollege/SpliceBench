@@ -79,6 +79,59 @@
     const hz = ups / (out.length / 48000);
     if (Math.abs(hz - 440) > 6) throw new Error('at ' + speed + 'x the 440 Hz tone became ' + hz.toFixed(1) + ' Hz');
   }
+  // Quick save bakes the edits into the file, so they must not stay applied to it (a second one did them twice).
+  // Saved onto a file in the page's private storage, where no dialog is needed.
+  const until = async (what, ok) => {
+    for (let i = 0; i < 300 && !ok(); i++) await sleep(100);
+    if (!ok()) throw new Error('quick save: ' + what);
+  };
+  const quick = await (await navigator.storage.getDirectory()).getFileHandle('smoke-quick.webm', { create: true });
+  const open = async () => {
+    await writeHandle(quick, new Blob([bytes], { type: 'video/webm' }));
+    await loadFile(await quick.getFile(), quick);
+    await until('the clip was not read', () => S.hasAudio !== null);
+  };
+  const edits = () => JSON.stringify([P.crop, P.tr, P.adj, P.trimIn, P.trimOut, P.speed, P.volume, P.muteSource, P.layers.map(l => l.type)]);
+  const untouched = (trimIn, trimOut, ...layers) => JSON.stringify([{ x: 0, y: 0, w: S.vw, h: S.vh }, DEF_TR, DEF_ADJ,
+    trimIn, trimOut, 1, 1, false, [...layers, 'video']]);
+  const edit = visible => {
+    P.crop = { x: 10, y: 10, w: 300, h: 160 }; P.tr = { ...DEF_TR, flipH: true }; P.adj = { ...DEF_ADJ, bri: 120 };
+    Object.assign(P, { trimIn: .2, trimOut: .8, speed: 2, volume: .5, muteSource: true });
+    P.layers = [{ ...newBox(), visible }, videoLayer()];
+  };
+  const quickSave = async range => {
+    $('#toasts').textContent = '';
+    openExport(true);
+    $('#exRange').value = range;
+    $('#exGo').click();
+    await until('nothing was said', () => /Exported|failed|cancelled/i.test($('#toasts').textContent));
+    await until('the file was not loaded again', () => S.ready && !S.exporting);
+    closeModal();
+    await sleep(2000);   // the reloaded clip's frame rate is measured
+    return $('#toasts').textContent;
+  };
+
+  await open();
+  edit(true);
+  const before = edits();
+  quick.createWritable = () => Promise.reject(new Error('disk full'));
+  let said = await quickSave('trim');
+  delete quick.createWritable;
+  if (!/failed.*disk full/.test(said) || edits() !== before) throw new Error('a failed quick save lost the edits: ' + said + ' ' + edits());
+  said = await quickSave('trim');
+  if (!/Exported over/.test(said)) throw new Error('quick save: ' + said);
+  if (edits() !== untouched(0, S.dur) || S.dirty) throw new Error('quick save left its edits applied: ' + edits());
+
+  // what the export left out stays: a hidden layer, and the trim when the whole clip was saved
+  await open();
+  edit(false);
+  said = await quickSave('all');
+  if (!/Exported over/.test(said)) throw new Error('quick save of the whole clip: ' + said);
+  if (edits() !== untouched(.1, .4, 'box') || !S.dirty) throw new Error('quick save of the whole clip: ' + edits());
+  // nor does an edit carry over to the next file opened (that is the same file after Save as onto it)
+  edit(true);
+  await open();
+  if (edits() !== untouched(0, S.dur) || S.dirty) throw new Error('opening a file kept the last edits: ' + edits());
   noScriptErrors();
 
   return JSON.stringify({

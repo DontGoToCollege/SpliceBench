@@ -110,7 +110,7 @@ async function doExport(o){
     });
     S.exporting=false; closeModal();
     const name=baseOf(file?file.name:'video')+'_edit.'+o.fmt.e;
-    if(o.target==='overwrite')      await overwriteFile(blob,o.fmt,file,handle);
+    if(o.target==='overwrite')      await overwriteFile(blob,o.fmt,file,handle,{whole:o.whole,t0,speed});
     else if(o.target==='saveas')    await saveAs(blob,name,o.fmt);
     else                            await saveDownload(blob,name);
   }catch(err){

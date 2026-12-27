@@ -24,7 +24,8 @@ Also:
 
 - **Save edit** keeps all your changes in a small `.splice` file. To carry on later, open the same video, then
   **Open edit**.
-- **Quick save** re-encodes the video and overwrites the original file. There is no undo for that.
+- **Quick save** re-encodes the video and overwrites the original file. There is no undo for that. The saved
+  edits are then part of the file, so they are cleared from the editor.
 - **Frame → PNG** saves the current frame as a picture.
 - Closing with unsaved edits asks first.
 - Press **?** in the app for the keyboard shortcuts.

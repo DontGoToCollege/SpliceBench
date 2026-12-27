@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1 (2026-12-26)
+
+- Fixed: after **Quick save** the crop, trim, speed, adjustments and layers stayed applied to the saved file, so a
+  second Quick save did them again and damaged it. Hidden layers, and the trim when you save the whole clip, are kept.
+- Fixed: speed, volume and mute carried over to the next file you opened.
+
 ## 2.1.0 (2026-12-26)
 
 - Export draws and encodes every frame, one by one: no more frozen starts, and no missing or out-of-order frames. It
